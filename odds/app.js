@@ -177,13 +177,13 @@ function route() {
   $('#navMaker').href = makerUrl(tm ? tm[1] : null);
   window.scrollTo(0, 0);
 }
-// トーナメントメーカー（サイトのトップ）の URL。デモモードはそのまま引き継ぐ
+// トーナメントメーカー（tournament/）の URL。デモモードはそのまま引き継ぐ
 function makerUrl(tournamentId) {
   const q = new URLSearchParams();
   if (forceDemo) q.set('demo', '1');
   if (tournamentId) q.set('odds', tournamentId);
   const s = q.toString();
-  return '../' + (s ? '?' + s : '');
+  return '../tournament/' + (s ? '?' + s : '');
 }
 window.addEventListener('hashchange', route);
 

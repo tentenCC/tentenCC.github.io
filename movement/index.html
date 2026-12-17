@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星の翼 移動解説ボード</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1f2328;--muted:#6b7280;--line:#d0d5dd;--primary:#2563eb;
+  --blue:#2563eb;--blue-soft:#dbeafe;--red:#dc2626;--red-soft:#fee2e2;--hp:#16a34a;--awk:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Meiryo","Yu Gothic UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#1f2937;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;flex:1}
+header .navLink{color:#fff;text-decoration:none;font-size:14px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.35);opacity:.9;white-space:nowrap}
+header .navLink:hover{background:rgba(255,255,255,.12);opacity:1}
+main{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:16px;padding:16px;align-items:start}
+@media (max-width:1100px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#mapCard{grid-column:1/-1;order:-1}}
+@media (max-width:680px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+button{font:inherit;font-size:14px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button:hover{background:#f3f4f6}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:#dbeafe;border-color:var(--primary);color:#1e40af}
+input[type=text],input[type=number],select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px}
+.hint{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+
+/* map */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.toolbar label{font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px}
+.toolbar input[type=number]{width:60px}
+.toolbar .spacer{flex:1}
+#mapWrap{position:relative;width:100%;max-width:760px;margin:0 auto;aspect-ratio:1/1;touch-action:none;user-select:none}
+#map{width:100%;height:100%;display:block;border-radius:8px;background:#0f172a}
+.unit{cursor:grab}
+.unit.dragging{cursor:grabbing}
+.areaNum{font-weight:700;fill:rgba(255,255,255,.28);pointer-events:none}
+.areaHi{fill:rgba(255,255,255,.07)}
+
+/* team panels */
+.team.blue h2{color:var(--blue)}
+.team.red h2{color:var(--red)}
+.teamDot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.blue .teamDot{background:var(--blue)} .red .teamDot{background:var(--red)}
+.teamName{flex:1;font-weight:700;border:none;border-bottom:1px dashed var(--line);border-radius:0;padding:2px 0;color:inherit;background:transparent;min-width:0}
+.costBox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:12px}
+.costHead{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}
+.costVal{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.costVal small{font-size:13px;color:var(--muted);font-weight:600}
+.costBar{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:8px 0 6px}
+.costBar span{height:14px;border-radius:2px;background:#e5e7eb}
+.blue .costBar span.f{background:var(--blue)} .red .costBar span.f{background:var(--red)}
+.costSlider{width:100%;margin:4px 0 0;cursor:pointer}
+.blue .costSlider{accent-color:var(--blue)} .red .costSlider{accent-color:var(--red)}
+.costTicks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:0 6px;margin-bottom:8px}
+.costBtns{display:flex;gap:6px}
+.costBtns button{flex:1}
+.player{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+.blue .player{border-left:4px solid var(--blue)} .red .player{border-left:4px solid var(--red)}
+.pHead{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.role{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.blue .role{background:var(--blue)} .red .role{background:var(--red)}
+.pName{flex:1;min-width:0}
+.pRow{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:6px;margin-top:6px;font-size:13px}
+.pRow .lbl{font-weight:600;color:var(--muted)}
+.machine{display:flex;gap:4px}
+.machine button{flex:1;padding:4px 0;font-size:13px}
+.meter{position:relative;height:16px;border-radius:4px;background:#e5e7eb;overflow:hidden}
+.meter > i{position:absolute;inset:0 auto 0 0;display:block;transition:width .15s}
+.meter.hp > i{background:var(--hp)}
+.meter.hp.mid > i{background:#eab308}
+.meter.hp.low > i{background:#ef4444}
+.meter.awk > i{background:var(--awk)}
+.meter.awk.full > i{background:linear-gradient(90deg,#f59e0b,#ec4899,#8b5cf6)}
+.meter b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#111;font-weight:700}
+.meter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(255,255,255,.9) calc(25% - 1px) 25%)}
+.step{display:flex;gap:2px}
+.step button{width:28px;padding:2px 0;font-weight:700}
+.area{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.area b{color:var(--text);font-size:14px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>星の翼 移動解説ボード</h1>
+  <a class="navLink" href="../">🏠 トップ</a>
+  <a class="navLink" href="../tournament/">トーナメントメーカー</a>
+  <a class="navLink" href="../odds/">大会オッズ</a>
+</header>
+
+<main>
+  <section class="card team blue" id="teamA"></section>
+
+  <section class="card" id="mapCard">
+    <div class="toolbar">
+      <label>分割 横<input type="number" id="cols" min="1" max="20" value="4"></label>
+      <label>縦<input type="number" id="rows" min="1" max="20" value="4"></label>
+      <button id="squareBtn" title="縦を横と同じにする">正方形分割</button>
+      <span class="spacer"></span>
+      <button id="trailBtn" class="on">移動矢印</button>
+      <button id="clearTrail">矢印クリア</button>
+      <button id="resetPos">初期配置</button>
+    </div>
+    <p class="hint">機体アイコンをドラッグして任意の方向へ移動できます。エリア番号は左上から右へ自動採番され、各機体の現在エリアは左右のパネルに表示されます。「移動矢印」がONのとき、ドラッグ前の位置から矢印を残します。</p>
+    <div id="mapWrap"><svg id="map" viewBox="0 0 1000 1000"></svg></div>
+  </section>
+
+  <section class="card team red" id="teamB"></section>
+</main>
+
+<script>
+const STORE_KEY = 'hoshinotsubasa-movement-v1';
+const MACHINES = [3, 2.5, 2, 1.5];
+const MAX_COST = 6;
+
+const defaultState = () => ({
+  cols: 4, rows: 4, trail: true,
+  teams: [
+    { name: 'チームA', cost: 6, players: [
+      { role: '前衛', name: 'A前衛', machine: 3,   hp: 100, awk: 0, x: .38, y: .78, trail: [] },
+      { role: '後衛', name: 'A後衛', machine: 2.5, hp: 100, awk: 0, x: .62, y: .90, trail: [] } ] },
+    { name: 'チームB', cost: 6, players: [
+      { role: '前衛', name: 'B前衛', machine: 3,   hp: 100, awk: 0, x: .62, y: .22, trail: [] },
+      { role: '後衛', name: 'B後衛', machine: 2.5, hp: 100, awk: 0, x: .38, y: .10, trail: [] } ] }
+  ]
+});
+
+let state;
+try { state = JSON.parse(localStorage.getItem(STORE_KEY)) || defaultState(); }
+catch { state = defaultState(); }
+const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const areaOf = p => {
+  const c = clamp(Math.floor(p.x * state.cols), 0, state.cols - 1);
+  const r = clamp(Math.floor(p.y * state.rows), 0, state.rows - 1);
+  return r * state.cols + c + 1;
+};
+const COLORS = ['#2563eb', '#dc2626'];
+
+/* ---------- team panels ---------- */
+function renderTeam(ti) {
+  const t = state.teams[ti];
+  const el = document.getElementById(ti === 0 ? 'teamA' : 'teamB');
+  const cells = Array.from({ length: 12 }, (_, i) => `<span class="${i < t.cost * 2 ? 'f' : ''}"></span>`).join('');
+  el.innerHTML = `
+    <h2><span class="teamDot"></span><input class="teamName" data-k="teamName" value="${esc(t.name)}"></h2>
+    <div class="costBox">
+      <div class="costHead"><span>チームコスト</span>
+        <span class="costVal"><span class="costNum">${t.cost.toFixed(1)}</span><small> / ${MAX_COST}</small></span></div>
+      <div class="costBar">${cells}</div>
+      <input type="range" class="costSlider" data-k="costSlider" min="0" max="${MAX_COST}" step="0.5" value="${t.cost}" aria-label="チームコスト">
+      <div class="costTicks">${Array.from({ length: MAX_COST + 1 }, (_, i) => `<span>${i}</span>`).join('')}</div>
+      <div class="costBtns"><button data-k="costReset">6に戻す</button></div>
+    </div>
+    ${t.players.map((p, pi) => `
+      <div class="player">
+        <div class="pHead">
+          <span class="role">${p.role}</span>
+          <input type="text" class="pName" data-k="pName" data-p="${pi}" value="${esc(p.name)}">
+          <span class="area">エリア <b>${areaOf(p)}</b></span>
+        </div>
+        <div class="pRow"><span class="lbl">機体</span>
+          <div class="machine">${MACHINES.map(m =>
+            `<button data-k="machine" data-p="${pi}" data-v="${m}" class="${p.machine === m ? 'on' : ''}">${m}</button>`).join('')}</div><span></span></div>
+        <div class="pRow"><span class="lbl">HP</span>
+          <div class="meter hp ${p.hp <= 25 ? 'low' : p.hp <= 50 ? 'mid' : ''}"><i style="width:${p.hp}%"></i><b>${p.hp}%</b></div>
+          <div class="step"><button data-k="hp" data-p="${pi}" data-d="-25">−</button><button data-k="hp" data-p="${pi}" data-d="25">＋</button></div></div>
+        <div class="pRow"><span class="lbl">覚醒</span>
+          <div class="meter awk ${p.awk >= 100 ? 'full' : ''}"><i style="width:${p.awk}%"></i><b>${p.awk}%</b></div>
+          <div class="step"><button data-k="awk" data-p="${pi}" data-d="-25">−</button><button data-k="awk" data-p="${pi}" data-d="25">＋</button></div></div>
+      </div>`).join('')}
+    <div class="foot"><button data-k="fullReset">HP・覚醒をリセット</button></div>`;
+}
+
+function onTeamClick(ti, e) {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = state.teams[ti], k = b.dataset.k, p = t.players[+b.dataset.p];
+  if (k === 'costReset') t.cost = MAX_COST;
+  else if (k === 'machine') p.machine = +b.dataset.v;
+  else if (k === 'hp') p.hp = clamp(p.hp + +b.dataset.d, 0, 100);
+  else if (k === 'awk') p.awk = clamp(p.awk + +b.dataset.d, 0, 100);
+  else if (k === 'fullReset') t.players.forEach(q => { q.hp = 100; q.awk = 0; });
+  else return;
+  save(); renderTeam(ti); renderMap();
+}
+function onTeamInput(ti, e) {
+  const k = e.target.dataset.k, t = state.teams[ti];
+  if (k === 'costSlider') {
+    // スライダー操作中はフォーカスを保つため、再描画せず表示だけ更新する
+    t.cost = clamp(+e.target.value, 0, MAX_COST);
+    const box = e.target.closest('.costBox');
+    box.querySelector('.costNum').textContent = t.cost.toFixed(1);
+    box.querySelectorAll('.costBar span').forEach((s, i) => s.classList.toggle('f', i < t.cost * 2));
+    save(); return;
+  }
+  if (k === 'teamName') t.name = e.target.value;
+  else if (k === 'pName') t.players[+e.target.dataset.p].name = e.target.value;
+  else return;
+  save(); renderMap();
+}
+[0, 1].forEach(ti => {
+  const el = document.getElementById(ti === 0 ? 'teamA' : 'teamB');
+  el.addEventListener('click', e => onTeamClick(ti, e));
+  el.addEventListener('input', e => onTeamInput(ti, e));
+});
+
+/* ---------- map ---------- */
+const svg = document.getElementById('map');
+const S = 1000;
+let drag = null;
+
+function renderMap() {
+  const { cols, rows } = state;
+  const cw = S / cols, ch = S / rows;
+  const occupied = new Set(state.teams.flatMap(t => t.players.map(areaOf)));
+  let h = `<defs>${COLORS.map((c, i) =>
+    `<marker id="arr${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>`;
+  // areas
+  const fs = Math.max(14, Math.min(cw, ch) * 0.32);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const n = r * cols + c + 1;
+    if (occupied.has(n)) h += `<rect class="areaHi" x="${c * cw}" y="${r * ch}" width="${cw}" height="${ch}"/>`;
+    h += `<text class="areaNum" x="${c * cw + cw / 2}" y="${r * ch + ch / 2}" font-size="${fs}" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+  }
+  for (let c = 1; c < cols; c++) h += `<line x1="${c * cw}" y1="0" x2="${c * cw}" y2="${S}" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`;
+  for (let r = 1; r < rows; r++) h += `<line x1="0" y1="${r * ch}" x2="${S}" y2="${r * ch}" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`;
+  h += `<rect x="1" y="1" width="${S - 2}" height="${S - 2}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/>`;
+
+  // trails
+  if (state.trail) state.teams.forEach((t, ti) => t.players.forEach(p => {
+    const pts = [...p.trail, { x: p.x, y: p.y }];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const dx = (b.x - a.x) * S, dy = (b.y - a.y) * S, len = Math.hypot(dx, dy);
+      if (len < 40) continue;
+      const k = (len - 36) / len; // stop short of the icon
+      const op = 0.35 + 0.65 * (i + 1) / (pts.length - 1);
+      h += `<circle cx="${a.x * S}" cy="${a.y * S}" r="10" fill="none" stroke="${COLORS[ti]}" stroke-width="3" stroke-dasharray="4 4" opacity="${op}"/>`;
+      h += `<line x1="${a.x * S}" y1="${a.y * S}" x2="${a.x * S + dx * k}" y2="${a.y * S + dy * k}" stroke="${COLORS[ti]}" stroke-width="6" stroke-linecap="round" marker-end="url(#arr${ti})" opacity="${op}"/>`;
+    }
+  }));
+
+  // units
+  state.teams.forEach((t, ti) => t.players.forEach((p, pi) => {
+    const x = p.x * S, y = p.y * S, col = COLORS[ti], dead = p.hp <= 0;
+    const awkRing = p.awk >= 100 ? `<circle r="38" fill="none" stroke="#fbbf24" stroke-width="5" stroke-dasharray="8 5"/>` : '';
+    h += `<g class="unit" data-t="${ti}" data-p="${pi}" transform="translate(${x},${y})" opacity="${dead ? .45 : 1}">
+      ${awkRing}
+      <circle r="30" fill="${col}" stroke="#fff" stroke-width="4"/>
+      <text y="1" font-size="26" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="central">${p.role[0]}</text>
+      <rect x="-30" y="36" width="60" height="7" rx="2" fill="rgba(0,0,0,.55)"/>
+      <rect x="-30" y="36" width="${60 * p.hp / 100}" height="7" rx="2" fill="${p.hp <= 25 ? '#ef4444' : p.hp <= 50 ? '#eab308' : '#22c55e'}"/>
+      <rect x="-30" y="45" width="${60 * p.awk / 100}" height="4" rx="1" fill="#f59e0b"/>
+      <text y="-42" font-size="20" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="4" paint-order="stroke" text-anchor="middle">${esc(p.name)} (${p.machine})</text>
+    </g>`;
+  }));
+  svg.innerHTML = h;
+}
+
+function svgPoint(e) {
+  const r = svg.getBoundingClientRect();
+  return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
+}
+svg.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.unit'); if (!g) return;
+  e.preventDefault();
+  const p = state.teams[+g.dataset.t].players[+g.dataset.p];
+  const pt = svgPoint(e);
+  drag = { ti: +g.dataset.t, p, start: { x: p.x, y: p.y }, off: { x: p.x - pt.x, y: p.y - pt.y } };
+  svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const pt = svgPoint(e);
+  drag.p.x = clamp(pt.x + drag.off.x, 0.005, 0.995);
+  drag.p.y = clamp(pt.y + drag.off.y, 0.005, 0.995);
+  renderMap();
+});
+const endDrag = () => {
+  if (!drag) return;
+  const { p, start, ti } = drag; drag = null;
+  if (Math.hypot(p.x - start.x, p.y - start.y) * S >= 40) {
+    p.trail.push(start);
+    if (p.trail.length > 8) p.trail.shift();
+  }
+  save(); renderMap(); renderTeam(ti);
+};
+svg.addEventListener('pointerup', endDrag);
+svg.addEventListener('pointercancel', endDrag);
+
+/* ---------- toolbar ---------- */
+const colsIn = document.getElementById('cols'), rowsIn = document.getElementById('rows');
+function setGrid() {
+  state.cols = clamp(parseInt(colsIn.value) || 1, 1, 20);
+  state.rows = clamp(parseInt(rowsIn.value) || 1, 1, 20);
+  save(); renderAll();
+}
+colsIn.addEventListener('change', setGrid); rowsIn.addEventListener('change', setGrid);
+colsIn.addEventListener('input', () => { if (colsIn.value) setGrid(); });
+rowsIn.addEventListener('input', () => { if (rowsIn.value) setGrid(); });
+document.getElementById('squareBtn').onclick = () => { rowsIn.value = colsIn.value; setGrid(); };
+const trailBtn = document.getElementById('trailBtn');
+trailBtn.onclick = () => { state.trail = !state.trail; save(); renderAll(); };
+document.getElementById('clearTrail').onclick = () => {
+  state.teams.forEach(t => t.players.forEach(p => p.trail = [])); save(); renderMap();
+};
+document.getElementById('resetPos').onclick = () => {
+  const d = defaultState();
+  state.teams.forEach((t, ti) => t.players.forEach((p, pi) => {
+    p.x = d.teams[ti].players[pi].x; p.y = d.teams[ti].players[pi].y; p.trail = [];
+  }));
+  save(); renderAll();
+};
+
+function renderAll() {
+  colsIn.value = state.cols; rowsIn.value = state.rows;
+  trailBtn.classList.toggle('on', state.trail);
+  renderTeam(0); renderTeam(1); renderMap();
+}
+renderAll();
+</script>
+</body>
+</html>
