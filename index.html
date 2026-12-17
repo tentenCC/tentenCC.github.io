@@ -12,50 +12,25 @@
 })();
 </script>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--text:#1f2328;--muted:#6b7280;--line:#d0d5dd;--primary:#2563eb}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Hiragino Sans","Meiryo","Yu Gothic UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
-header{background:#1f2937;color:#fff;padding:28px 20px}
-header .in{max-width:960px;margin:0 auto}
-header h1{margin:0;font-size:24px}
-header p{margin:6px 0 0;font-size:14px;opacity:.8}
-main{max-width:960px;margin:0 auto;padding:24px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-a.tile{display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);
-  color:inherit;text-decoration:none;border-top:5px solid var(--c);transition:transform .12s,box-shadow .12s}
-a.tile:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
-a.tile:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
-.icon{font-size:34px;line-height:1}
-.tile h2{margin:0;font-size:18px}
-.tile p{margin:0;font-size:13px;color:var(--muted);line-height:1.7;flex:1}
-.go{font-size:13px;font-weight:700;color:var(--c)}
-footer{text-align:center;font-size:12px;color:var(--muted);padding:8px 0 24px}
+body{margin:0;min-height:100vh;font-family:"Hiragino Sans","Meiryo","Yu Gothic UI",system-ui,sans-serif;color:#1f2328;background:#f4f5f7}
+/* 背景画像は薄く敷く（上に明るい半透明を重ねる） */
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(rgba(244,245,247,.6),rgba(244,245,247,.6)),url("assets/top-bg.webp") center/cover no-repeat}
+nav{display:flex;flex-direction:column;gap:10px;padding:20px;width:max-content}
+nav a{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.9);
+  color:inherit;text-decoration:none;font-size:14px;font-weight:700;border:2px solid var(--c);
+  box-shadow:0 2px 6px rgba(0,0,0,.12);transition:transform .12s,background .12s}
+nav a:hover{transform:translateY(-1px);background:#fff}
+nav a:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+nav .icon{font-size:18px;line-height:1}
 </style>
 </head>
 <body>
-<header><div class="in">
-  <h1>tentenCC ツール集</h1>
-  <p>大会運営と星の翼の解説に使うページの入口です。</p>
-</div></header>
-<main>
-  <a class="tile" href="tournament/" style="--c:#2563eb">
-    <span class="icon">🏆</span>
-    <h2>トーナメントメーカー</h2>
-    <p>参加者を入力してトーナメント表を作成。ルーレット抽選、3位決定戦、画像（PNG）保存に対応。大会オッズのエントリーも読み込めます。</p>
-    <span class="go">開く →</span>
-  </a>
-  <a class="tile" href="odds/" style="--c:#16a34a">
-    <span class="icon">🎯</span>
-    <h2>大会オッズ</h2>
-    <p>優勝予想の投票数でオッズが決まる予想システム。大会のエントリー受付、メンバー名簿と戦績も管理できます。</p>
-    <span class="go">開く →</span>
-  </a>
-  <a class="tile" href="movement/" style="--c:#dc2626">
-    <span class="icon">🧭</span>
-    <h2>星の翼 移動解説ボード</h2>
-    <p>2vs2の前衛・後衛をマップ上でドラッグして立ち回りを説明。エリア番号付きの格子、コスト・機体・HP・覚醒の試合状況も表示できます。</p>
-    <span class="go">開く →</span>
-  </a>
-</main>
-<footer>tentenCC</footer>
+<nav aria-label="ページ一覧">
+  <a href="tournament/" style="--c:#2563eb"><span class="icon">🏆</span>トーナメントメーカー</a>
+  <a href="odds/" style="--c:#16a34a"><span class="icon">🎯</span>大会オッズ</a>
+  <a href="movement/" style="--c:#dc2626"><span class="icon">🧭</span>星の翼 移動解説ボード</a>
+</nav>
 </body>
 </html>
